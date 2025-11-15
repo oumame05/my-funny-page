@@ -1,65 +1,149 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import styles from "./page.module.css";
 
 export default function Home() {
+  const faces = ["😜","😂","🤡","🤯","😍","🫠","🤣","😅"];
+  const [face, setFace] = useState(faces[0]);
+
+  // Audio context ref (كما فعلنا سابقاً)
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  // Canvas ref for confetti
+  const confettiRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Ensure canvas sized to viewport
+  useEffect(() => {
+    const canvas = confettiRef.current;
+    if (!canvas) return;
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor((window.innerHeight / 2) * dpr);
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight / 2}px`;
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+
+  // launch confetti; creates short animation, self-stops
+  function launchConfetti() {
+    const canvas = confettiRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const h = canvas.height / (window.devicePixelRatio || 1);
+
+    const colors = ["#FF6B6B","#FFD93D","#6BCB77","#4D96FF","#C77DFF"];
+    let particles: {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      color: string;
+      rot: number;
+      vr: number;
+    }[] = [];
+
+    for (let i = 0; i < 70; i++) {
+      particles.push({
+        x: Math.random() * w,
+        y: -10 - Math.random() * 80,
+        vx: (Math.random() - 0.5) * 6,
+        vy: Math.random() * 5 + 2,
+        size: Math.random() * 8 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 10
+      });
+    }
+
+    let t = 0;
+    function frame() {
+      t++;
+      if (!ctx) return; 
+
+      ctx.clearRect(0, 0, w, h);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12; // gravity
+        p.rot += p.vr;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.4);
+        ctx.restore();
+      }
+      // remove fallen
+      particles = particles.filter(p => p.y < h + 50);
+      if (particles.length > 0 && t < 300) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+    }
+    frame();
+  }
+
+  // surprise: change face + play beep + launch confetti
+  function surprise() {
+    const next = faces[Math.floor(Math.random() * faces.length)];
+    setFace(next);
+
+    // audio
+    try {
+      let ctx = audioCtxRef.current;
+      if (!ctx) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        ctx = new AudioCtx();
+        audioCtxRef.current = ctx;
+      }
+
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = 600 + Math.random() * 600;
+      g.gain.value = 0.001;
+      o.connect(g);
+      g.connect(ctx.destination);
+      const now = ctx.currentTime;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.06, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+      o.start(now);
+      o.stop(now + 0.22);
+    } catch (e) {
+      console.warn("Audio failed:", e);
+    }
+
+    // confetti
+    launchConfetti();
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className={styles.container}>
+      <div className={styles.card}>
+        <div className={styles.face} aria-hidden="true">{face}</div>
+        <h1 className={styles.title}>   page t87k 🔥</h1>
+        <p className={styles.subtitle}>9mz</p>
+        <button className={styles.btn} onClick={surprise}>surprise!!!</button>
+      </div>
+
+      {/* Canvas فوق كل شيء، pointerEvents none حتى لا يعطل الأزرار */}
+      <canvas ref={confettiRef} className={styles.confettiCanvas} />
     </div>
   );
 }

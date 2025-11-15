@@ -1,0 +1,64 @@
+/* تنسيق الحاوية العام */
+.container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2f2f2;
+  padding: 24px;
+}
+
+/* البطاقة */
+.card {
+  width: 420px;
+  background: white;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+  text-align: center;
+}
+
+/* الوجه الكبير */
+.face {
+  font-size: 72px;
+  transform: rotate(-6deg);
+  margin-bottom: 8px;
+  transition: transform 160ms ease;
+}
+
+/* عنوان البطاقة */
+.title {
+  font-size: 22px;
+  margin: 6px 0 8px;
+  color: #111;
+}
+
+/* نص توضيحي */
+.subtitle {
+  color: #666;
+  margin-bottom: 16px;
+}
+
+/* الزر */
+.btn {
+  background: linear-gradient(90deg,#ffd166,#ff8ba7);
+  border: none;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+}
+.btn:active { transform: translateY(2px); }
+
+
+/* كانفاس الكونفيتي */
+.confettiCanvas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 9999;
+  width: 100%;
+  height: 50vh; /* يغطي نصف الشاشة العلوية */
+}
